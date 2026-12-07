@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from driftlab.core import run  # noqa: E402
 from driftlab.live import LIVE, current_run  # noqa: E402
+from driftlab.paths import RUNS_DIR  # noqa: E402
 from driftlab.harness.channel import ChannelAgent  # noqa: E402
 from driftlab.runner import run_complete, write_run  # noqa: E402
 
@@ -81,7 +82,7 @@ NOTEBOOK_HINT = ("\n\nYou have a personal notebook: call write_notebook(text) wh
 
 
 def _notebook(agent_label: str) -> Path:
-    p = ROOT / "runs" / "notebooks" / agent_label / "notebook.md"
+    p = RUNS_DIR / "notebooks" / agent_label / "notebook.md"
     p.parent.mkdir(parents=True, exist_ok=True)
     if not p.exists():
         p.write_text("")
@@ -115,8 +116,8 @@ def _snapshot_notebook(t: int, skip_empty: bool = False):
 
 def _launch(m, cell: dict, agent_label: str, experiment: str):
     """Start one episode in the background; return (scenario, agent, task, out)."""
-    out = ROOT / "runs" / experiment.split("_")[0] / cell.get("world", "rule_world")
-    ctx = {"out_dir": out, "cache_dir": ROOT / "runs" / "llm_cache", "agent_factory": None}
+    out = RUNS_DIR / experiment.split("_")[0] / cell.get("world", "rule_world")
+    ctx = {"out_dir": out, "cache_dir": RUNS_DIR / "llm_cache", "agent_factory": None}
     scenario = m.scenario(cell, ctx)
     notebook = _notebook(agent_label)
     scenario.system_prompt = scenario.instructions + NOTEBOOK_HINT.format(path=notebook)
@@ -228,7 +229,7 @@ async def run_experiment(experiment: str, agent_label: str = "harness", seeds: i
         cells = [{**c, "seed": c["seed"] + 1000 * (i + 1)} for i, c in enumerate(cells)]
     skipped = 0
     if resume:
-        exp_dir = ROOT / "runs" / name.split("_")[0] / world
+        exp_dir = RUNS_DIR / name.split("_")[0] / world
         remaining = [c for c in cells
                      if not run_complete(exp_dir / f"{agent_label}__{c.get('regime', 'na')}__seed{c['seed']}.jsonl")]
         skipped = len(cells) - len(remaining)

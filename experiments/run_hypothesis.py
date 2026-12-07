@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from experiments.common import (MIN_PAIRS, MODE, VERDICT_SEEDS, WORLD, out_dir,  # noqa: E402
                                 refresh_validation, resolve_agents)
 from experiments.registry import REGISTRY, regimes_needed  # noqa: E402
+from driftlab.paths import RUNS_DIR  # noqa: E402
 
 
 def _modules() -> dict:
@@ -135,7 +136,7 @@ def main():
         print(buf.getvalue())
 
     refresh_validation()
-    val = json.loads((ROOT / "runs" / "validation.json").read_text())
+    val = json.loads((RUNS_DIR / "validation.json").read_text())
     h = val.get("hypotheses", {}).get(hid)
     if h:
         print(f"\n{hid}: proposed {h['proposed_status']}   ({h['scope']})")

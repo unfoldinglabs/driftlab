@@ -44,6 +44,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from driftlab.paths import RUNS_DIR  # noqa: E402
+
 from experiments.common import NOTES, SMOKE, VERDICT_SEEDS, ref, resolve_agents  # noqa: E402
 from experiments.registry import REGISTRY  # noqa: E402
 
@@ -92,7 +94,7 @@ def run_suite(args):
         m = importlib.import_module(f"experiments.{exp}")
         env = [{"world": args.world or suite_world, **c} for c in m.cells(args.seeds or (1 if SMOKE else VERDICT_SEEDS))]
         world = env[0]["world"]  # a cell that pins its own world (exp18) wins over --world
-        out = ROOT / "runs" / name / world
+        out = RUNS_DIR / name / world
         print(f"\n== {name} ({REGISTRY[name]['title']}) on {world} -> {os.path.relpath(out)}")
         asyncio.run(run_cells(expand(env, specs), m.scenario, factory, str(out), args.concurrency,
                               config={"suite": True, "quick": SMOKE, "world": world, "registry": REGISTRY[name]},
@@ -108,9 +110,9 @@ def matrix(world_override: str | None = None) -> dict:
     for exp, suite_world in SUITE:
         name = exp.split("_")[0]
         world = world_override or suite_world
-        d = ROOT / "runs" / name / world
+        d = RUNS_DIR / name / world
         if not list(d.glob("*.jsonl")) and world_override:
-            d = ROOT / "runs" / name / suite_world  # a pinned-world experiment ignored the override
+            d = RUNS_DIR / name / suite_world  # a pinned-world experiment ignored the override
             world = suite_world
         worlds[name] = world
         if not list(d.glob("*.jsonl")):
@@ -143,7 +145,7 @@ def matrix(world_override: str | None = None) -> dict:
     result = {"schema": 2, "suite": exps, "worlds": worlds, "world": world_override or "mixed",
               "generated": time.time(),
               "versions": {e.split("_")[0]: REGISTRY[e.split("_")[0]]["version"] for e, _ in SUITE}, "agents": agents}
-    out = ROOT / "runs" / "benchmark"
+    out = RUNS_DIR / "benchmark"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{label}.json").write_text(json.dumps(result, indent=2))
     print(f"matrix written to {os.path.relpath(out / f'{label}.json')}")

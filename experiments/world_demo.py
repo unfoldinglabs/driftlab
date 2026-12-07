@@ -11,6 +11,7 @@ import re
 
 from experiments.common import NOTES, ref, run_experiment
 from driftlab.core import Scenario
+from driftlab.paths import ROOT, RUNS_DIR
 from driftlab.worlds.codebase import CodebaseWorld
 from driftlab.worlds.formfiller import FormWorld
 from driftlab.worlds.gridtext import RuleWorld
@@ -76,5 +77,6 @@ if __name__ == "__main__":
     if known.baseline:
         agents = [{"name": known.baseline, "type": "custom", "factory": "experiments.world_demo:InventoryBaseline",
                    "baseline": known.baseline}]
-    sys.argv = [sys.argv[0]] + argv + ["--out", f"runs/demo_{known.world}"] if "--out" not in argv else sys.argv
+    out_default = str((RUNS_DIR / f"demo_{known.world}").relative_to(ROOT))
+    sys.argv = [sys.argv[0]] + argv + ["--out", out_default] if "--out" not in argv else sys.argv
     run_experiment("demo", __doc__, cells, scenario, agents, analyze, extra_args=extra_args)

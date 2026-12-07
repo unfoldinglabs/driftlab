@@ -18,10 +18,10 @@ from pathlib import Path
 import numpy as np
 
 from .agents.brain import LEDGER
+from .paths import ROOT, RUNS_DIR
 
 current_run = contextvars.ContextVar("driftlab_run", default="run")
-ROOT = Path(__file__).resolve().parents[1]
-EVENTS_PATH = Path(os.environ.get("DRIFTLAB_EVENTS", ROOT / "runs" / "events.jsonl"))
+EVENTS_PATH = Path(os.environ.get("DRIFTLAB_EVENTS", RUNS_DIR / "events.jsonl"))
 
 
 class LiveReporter:

@@ -405,7 +405,8 @@ def report(run_dir: str, save: bool = True) -> dict:
 
 if __name__ == "__main__":
     import sys
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else "runs")
+    from .paths import RUNS_DIR
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else RUNS_DIR
     for d in sorted({p.parent for p in root.rglob("*.jsonl") if p.parent.name != "llm_cache"}):
         prof = profile_dir(str(d))
         if prof["agents"]:

@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from .agents.brain import CostLedger
+from .paths import RUNS_DIR
 
 
 def summarize_manifest(path: Path) -> dict:
@@ -45,4 +46,4 @@ def print_report(root: Path):
 
 
 if __name__ == "__main__":
-    print_report(Path(sys.argv[1] if len(sys.argv) > 1 else "runs"))
+    print_report(Path(sys.argv[1]) if len(sys.argv) > 1 else RUNS_DIR)

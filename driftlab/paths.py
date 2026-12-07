@@ -11,6 +11,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+RESEARCH_DIR = ROOT / "research"
+_runs_env = os.environ.get("DRIFTLAB_RUNS")
+RUNS_DIR = (ROOT / _runs_env).resolve() if _runs_env and not Path(_runs_env).is_absolute() else Path(_runs_env or (ROOT / "runs")).resolve()
 
 
 def portable_path(path: str | os.PathLike) -> str:

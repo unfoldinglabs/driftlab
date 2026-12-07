@@ -25,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from driftlab.paths import RUNS_DIR  # noqa: E402
+
 DEFAULT_SEEDS = 3   # exploratory single-experiment runs
 MIN_PAIRS = 3       # the verdict floor: below this, no CI is even attempted. At 3-4 pairs the
                     # bootstrap interval is wide, so only large effects turn conclusive — small-n
@@ -216,10 +218,10 @@ def refresh_validation():
     try:
         from experiments.validate import run_validation
         result = run_validation(None, MIN_PAIRS)
-        out = ROOT / "runs" / "validation.json"
-        out.parent.mkdir(exist_ok=True)
+        out = RUNS_DIR / "validation.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(result, indent=2, default=lambda o: None))
-        print("validation refreshed -> runs/validation.json")
+        print(f"validation refreshed -> {out.relative_to(ROOT)}")
     except Exception as e:  # noqa: BLE001  (a broken validator should never block a run)
         print(f"(validation refresh skipped: {e})")
 
@@ -233,7 +235,7 @@ def out_dir(name: str, world: str, cells) -> str:
             world = worlds.pop()
     except Exception:  # noqa: BLE001  (fall back to the CLI world)
         pass
-    return _os.path.relpath(ROOT / "runs" / name / world)  # relative: keeps printed paths portable
+    return _os.path.relpath(RUNS_DIR / name / world)  # relative: keeps printed paths portable
 
 
 def run_experiment(name, doc, cells, scenario, reference_agents, analyze, config=None, extra_args=None):

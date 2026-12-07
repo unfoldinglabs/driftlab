@@ -24,9 +24,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ROOT = Path(__file__).resolve().parents[2]
+from ..paths import RESEARCH_DIR, ROOT, RUNS_DIR
+
 HERE = Path(__file__).resolve().parent
-EVENTS = Path(os.environ.get("DRIFTLAB_EVENTS", ROOT / "runs" / "events.jsonl"))
+EVENTS = Path(os.environ.get("DRIFTLAB_EVENTS", RUNS_DIR / "events.jsonl"))
 
 
 def _clean_json(path: Path) -> str:
@@ -92,7 +93,7 @@ def _benchmarks() -> dict:
     dims = ("adaptation", "knowledge", "epistemics", "efficiency")
     num = lambda v: isinstance(v, (int, float))  # noqa: E731  (NaN was parsed to None)
     out: dict = {}
-    for prof_path in sorted((ROOT / "runs").glob("exp*/*/profile.json")):
+    for prof_path in sorted(RUNS_DIR.glob("exp*/*/profile.json")):
         exp, world = prof_path.parent.parent.name, prof_path.parent.name
         try:
             prof = json.loads(prof_path.read_text(), parse_constant=lambda c: None)
@@ -162,8 +163,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, "{}")
         if u.path == "/profile":
             rel = parse_qs(u.query).get("dir", [""])[0]
-            path = (ROOT / rel / "profile.json").resolve()
-            if not str(path).startswith(str(ROOT / "runs")) or not path.exists():
+            sub = rel.removeprefix("runs/")
+            path = (RUNS_DIR / sub / "profile.json").resolve()
+            if not str(path).startswith(str(RUNS_DIR)) or not path.exists():
                 return self._send(200, "null")
             return self._send(200, _clean_json(path))
         if u.path == "/benchmarks":
@@ -189,16 +191,16 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 return self._send(200, "[]")
         if u.path == "/validation":
-            p = ROOT / "runs" / "validation.json"
+            p = RUNS_DIR / "validation.json"
             if not p.exists():
                 return self._send(200, "null")
             data = json.loads(p.read_text(), parse_constant=lambda c: None)
-            newest = max((f.stat().st_mtime for f in (ROOT / "runs").glob("exp*/*/*.jsonl")), default=0)
+            newest = max((f.stat().st_mtime for f in RUNS_DIR.glob("exp*/*/*.jsonl")), default=0)
             data["stale"] = bool(newest > (data.get("generated") or 0) + 1)  # runs landed after the last validation
             return self._send(200, json.dumps(data))
         if u.path == "/hypotheses":
             items = []
-            for p in sorted((ROOT / "research" / "hypotheses").glob("H*.md")):
+            for p in sorted((RESEARCH_DIR / "hypotheses").glob("H*.md")):
                 lines = p.read_text().splitlines()
                 title = lines[0].lstrip("# ").split("—", 1)[-1].strip() if lines else p.stem
                 status = next((ln.split(":", 1)[1].strip() for ln in lines if ln.lower().startswith("status:")), "")
@@ -214,13 +216,13 @@ class Handler(BaseHTTPRequestHandler):
                               "status": status, "claim": " ".join(claim), "body": p.read_text()})
             return self._send(200, json.dumps(items))
         if u.path == "/runs":
-            logs = sorted(p for p in ROOT.joinpath("runs").rglob("*.jsonl")
+            logs = sorted(p for p in RUNS_DIR.rglob("*.jsonl")
                           if p.name != "events.jsonl" and p.parent.name != "llm_cache")
             return self._send(200, json.dumps([_run_entry(p) for p in logs]))
         if u.path == "/log":
             rel = parse_qs(u.query).get("path", [""])[0]
             path = (ROOT / rel).resolve()
-            if not str(path).startswith(str(ROOT / "runs")) or not path.exists():
+            if not str(path).startswith(str(RUNS_DIR)) or not path.exists():
                 return self._send(404, json.dumps({"error": "not found"}))
             lines = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
             return self._send(200, json.dumps({"header": lines[0], "steps": lines[1:]}, default=str))

@@ -17,6 +17,8 @@ import os
 from copy import deepcopy
 from pathlib import Path
 
+from ..paths import RUNS_DIR
+
 DEFAULT_MODEL = "gpt-5-mini"
 
 
@@ -164,7 +166,7 @@ async def aclose_clients():
 
 
 class Brain:
-    def __init__(self, model: str = DEFAULT_MODEL, cache_dir: str = "runs/llm_cache",
+    def __init__(self, model: str = DEFAULT_MODEL, cache_dir: str | Path = RUNS_DIR / "llm_cache",
                  max_calls: int = 2000, max_output_tokens: int = 1500, reasoning_effort: str = "low",
                  base_url: str | None = None, api: str | None = None, timeout_s: float = 180.0):
         from openai import AsyncOpenAI

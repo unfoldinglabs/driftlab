@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments.registry import HYPOTHESES_DIR, REGISTRY  # noqa: E402
+from driftlab.paths import RUNS_DIR  # noqa: E402
 from driftlab.profile import paired_effects, profile_dir  # noqa: E402
 
 MIN_STEPS = 30  # runs shorter than this are treated as quick-mode sense checks
@@ -216,14 +217,14 @@ def run_validation(targets: set | None, min_pairs: int) -> dict:
         if targets and exp not in targets and not (set(entry["hypotheses"]) & targets):
             continue
         rows_out = []
-        for wdir in sorted((ROOT / "runs" / exp).glob("*")) if (ROOT / "runs" / exp).is_dir() else []:
+        for wdir in sorted((RUNS_DIR / exp).glob("*")) if (RUNS_DIR / exp).is_dir() else []:
             if not wdir.is_dir() or not list(wdir.glob("*.jsonl")):
                 continue
             rows = _full_length_rows(wdir)
             for pred in preds:
                 verdicts = evaluate_prediction(pred, rows, min_pairs) if rows else \
                     [{"agent": "—", "delta": None, "ci": None, "n": 0, "verdict": "inconclusive",
-                      "reason": f"no valid runs in runs/{exp}/{wdir.name} (runs under {MIN_STEPS} scored steps never count)"}]
+                      "reason": f"no valid runs in {wdir.relative_to(ROOT)} (runs under {MIN_STEPS} scored steps never count)"}]
                 for v in verdicts:
                     rows_out.append({"exp": exp, "version": entry["version"], "world": wdir.name,
                                      "claim": pred["claim"], **v})
@@ -300,8 +301,8 @@ if __name__ == "__main__":
     targets = {args.target} if args.target else None
     result = run_validation(targets, args.min_pairs)
     print_report(result)
-    out = ROOT / "runs" / "validation.json"
-    out.parent.mkdir(exist_ok=True)
+    out = RUNS_DIR / "validation.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, default=lambda o: None))
     print(f"\nwritten to {out.relative_to(ROOT)} (the dashboard's Research tab reads it)")
     if args.apply:

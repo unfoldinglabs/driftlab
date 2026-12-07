@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from .paths import ROOT, RUNS_DIR
 sys.path.insert(0, str(ROOT))
 
 WORLDS = ["rule_world", "form_filler", "inventory", "codebase"]
@@ -138,7 +138,7 @@ def analyze_flow():
         ("validate", "evaluate registered predictions and propose hypothesis verdicts")])
     if choice == "exp":
         mods = experiment_modules()
-        have = [e for e in mods if (ROOT / "runs" / e).is_dir()]
+        have = [e for e in mods if (RUNS_DIR / e).is_dir()]
         if not have:
             print("  no run directories yet — run an experiment first")
             return
@@ -146,9 +146,9 @@ def analyze_flow():
         world = pick("Which world?", [(w, w) for w in WORLDS])
         run_cmd(PY + [f"experiments.{mods[eid][0]}", "--analyze", "--world", world])
     elif choice == "profiles":
-        run_cmd(PY + ["driftlab.profile", "runs"])
+        run_cmd(PY + ["driftlab.profile", str(RUNS_DIR.relative_to(ROOT))])
     elif choice == "costs":
-        run_cmd(PY + ["driftlab.costs", "runs"])
+        run_cmd(PY + ["driftlab.costs", str(RUNS_DIR.relative_to(ROOT))])
     else:
         target = ask("hypothesis or experiment to validate (blank = all)")
         args = PY + ["experiments.validate"] + ([target] if target else [])
